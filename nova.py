@@ -3,6 +3,9 @@ from __future__ import annotations
 import os, shutil, subprocess, sys, socket
 from pathlib import Path
 from ui import title, hr
+from version import VERSION, CODENAME
+from updater import check_remote, update
+from doctor_fix import run_all
 
 BASE=Path(__file__).resolve().parent
 PKG='com.CrystalDev.DragonCrystalArena'
@@ -85,18 +88,40 @@ def doctor():
         print(f'[{mark}] {name:<14} {detail}')
     hr()
     print(f' BACKEND   {backend()}')
+    print(f' VERSION   {VERSION} \u2022 {CODENAME}')
     print(f' SCORE     {good}/{len(tests)}')
     print()
     return good==len(tests)
 
 
+def self_repair():
+    from ui import title, hr
+    title('NOVA DOCTOR','self repair')
+    for name, ok, detail in run_all():
+        print(f"[{'+' if ok else '-'}] {name:<14} {detail}")
+    hr()
+    print(' repair complete')
+
+
+def update_cmd():
+    from ui import title, hr
+    title('NOVA UPDATE','repository')
+    ok,msg=update()
+    print(('[+] ' if ok else '[-] ')+msg)
+    hr()
+    return ok
+
 def main():
     cmd=sys.argv[1].lower() if len(sys.argv)>1 else 'doctor'
     if cmd in {'doctor','check','diagnose'}:
         raise SystemExit(0 if doctor() else 1)
+    if cmd in {'repair','fix'}:
+        self_repair(); raise SystemExit(0)
+    if cmd in {'update','upgrade'}:
+        raise SystemExit(0 if update_cmd() else 1)
     if cmd=='start':
         os.execv(sys.executable,[sys.executable,str(BASE/'setup_and_start.py')])
-    print('Uso: python nova.py doctor | start')
+    print('Uso: python nova.py doctor | repair | update | start')
     raise SystemExit(2)
 
 if __name__=='__main__': main()
