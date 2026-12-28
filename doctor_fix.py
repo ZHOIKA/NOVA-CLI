@@ -59,12 +59,17 @@ def run_all():
     results=[]
     ok,msg=fix_shizuku_files(); results.append(('Shizuku',ok,msg))
     ok,msg=fix_frida(); results.append(('Frida',ok,msg))
-    try:
-        from frida_setup import download_server, server_status
-        ok,msg=download_server(); results.append(('Frida srv',ok,msg))
-        ok,msg=server_status(); results.append(('Frida srv',ok,msg))
-    except Exception as e:
-        results.append(('Frida srv',True,f'opcional: {e}'))
+    probe = run(['su', '-c', 'id'], timeout=5) if os.getuid() != 0 else None
+    root = os.getuid() == 0 or bool(probe and probe.returncode == 0 and 'uid=0' in probe.stdout)
+    if root:
+        try:
+            from frida_setup import download_server, server_status
+            ok,msg=download_server(); results.append(('Frida srv',ok,msg))
+            ok,msg=server_status(); results.append(('Frida srv',ok,msg))
+        except Exception as e:
+            results.append(('Frida srv',True,f'opcional: {e}'))
+    else:
+        results.append(('Frida srv', True, 'sem root: servidor não necessário para app próprio depurável via ADB'))
     return results
 
 if __name__=='__main__':

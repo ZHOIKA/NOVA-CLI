@@ -49,6 +49,8 @@ def main():
     print('[+] ' + msg if ok else '[-] ' + msg)
     if not ok:
         return 1
+    if msg.startswith('atualizado ('):
+        os.execv(sys.executable, [sys.executable, str(BASE / 'nova_cli.py'), *sys.argv[1:]])
     if not (BASE / 'launcher.py').exists():
         print('[-] instalação incompleta')
         return 1
@@ -58,6 +60,18 @@ def main():
     if not ok:
         print(out.strip())
         return 1
+    # Diagnóstico automático somente leitura. Nenhum processo é anexado aqui.
+    try:
+        from shizuku_backend import available
+        ready, detail = available()
+        print(('[+] ' if ready else '[!] ') + f'Shizuku: {detail}')
+        import frida
+        device = frida.get_usb_device(timeout=3)
+        access = device.query_system_parameters().get('access')
+        print(f'[+] Frida via ADB: {access}' if access == 'jailed' else
+              f'[!] Frida via ADB: {access}; dispositivo depurável não confirmado')
+    except Exception as exc:
+        print(f'[!] Diagnóstico ADB: {type(exc).__name__}: {exc}')
     start()
     return 0
 
