@@ -33,6 +33,20 @@ def prepare_shizuku_files():
     if not src_rish.exists() or not src_dex.exists():
         return False, 'arquivos internos ausentes'
     TARGET.mkdir(parents=True, exist_ok=True)
+    # Corrige restos de uma instalação anterior executada como root.
+    uid = termux_uid()
+    if os.getuid() == 0 and uid:
+        run(['chown', '-R', f'{uid}:{uid}', str(TARGET)])
+    try:
+        if RISH.exists(): RISH.unlink()
+        if DEX.exists(): DEX.unlink()
+    except PermissionError:
+        if os.getuid() == 0 and uid:
+            run(['chown', '-R', f'{uid}:{uid}', str(TARGET)])
+            if RISH.exists(): RISH.unlink()
+            if DEX.exists(): DEX.unlink()
+        else:
+            return False, 'sem permissão para atualizar ~/.nova-shizuku'
     shutil.copy2(src_rish, RISH)
     shutil.copy2(src_dex, DEX)
     try:
@@ -40,12 +54,10 @@ def prepare_shizuku_files():
         os.chmod(DEX, 0o400)
     except PermissionError:
         pass
-    # Quando o Termux estiver sendo executado com root, deixa os arquivos
-    # pertencendo ao UID real do aplicativo para que rish possa validá-los.
-    if os.getuid() == 0:
-        uid = termux_uid()
-        if uid:
-            run(['chown', f'{uid}:{uid}', str(RISH), str(DEX)])
+    if os.getuid() == 0 and uid:
+        run(['chown', f'{uid}:{uid}', str(RISH), str(DEX)])
+        os.chmod(RISH, 0o700)
+        os.chmod(DEX, 0o400)
     return True, str(RISH)
 
 
