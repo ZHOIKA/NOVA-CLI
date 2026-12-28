@@ -4,6 +4,7 @@ import os, shutil, subprocess, sys, socket
 from pathlib import Path
 from ui import title, hr
 from version import VERSION, CODENAME
+from security import doctor_security
 from updater import check_remote, update
 from doctor_fix import run_all
 
@@ -80,6 +81,8 @@ def doctor():
     tests.append(('Game',*game_test()))
     bundle=(BASE/'runtime'/'shizuku'/'rish').is_file() and (BASE/'runtime'/'shizuku'/'rish_shizuku.dex').is_file()
     tests.append(('Shizuku core',bundle,'ready' if bundle else 'missing'))
+    for name, ok, detail in doctor_security():
+        tests.append((f'Sec: {name}', ok, detail))
     good=sum(bool(x[1]) for x in tests)
     from backend import backend
     title('NOVA DOCTOR','system check')
