@@ -1,2 +1,2 @@
-VERSION = '1.3.5'
-CODENAME = 'Flex'
+VERSION = '1.3.6'
+CODENAME = 'AutoSetup'
