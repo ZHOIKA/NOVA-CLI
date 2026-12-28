@@ -155,6 +155,11 @@ def main():
                 os.execv(sys.executable,[sys.executable,str(BASE/'setup_and_start.py')])
     except Exception:
         pass
+    try:
+        import install_cli
+        install_cli.main()
+    except Exception:
+        pass
     dep_ok, _ = diagnose()
     if not dep_ok:
         print('Algumas dependências falharam. O launcher não será iniciado.')
