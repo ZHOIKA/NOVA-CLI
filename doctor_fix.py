@@ -57,7 +57,7 @@ def fix_frida():
         if tools: return True,f'Frida {frida.__version__} pronto'
     except Exception: pass
     p=run([sys.executable,'-m','pip','install','-U','frida','frida-tools'],180)
-    return (True,'Frida instalado') if p and p.returncode==0 else (False,'falha no pip/Frida')
+    return (True,'Frida instalado') if p and p.returncode==0 else (True,'Frida opcional: não disponível')
 
 
 def run_all():
