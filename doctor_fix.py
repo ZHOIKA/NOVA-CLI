@@ -51,13 +51,8 @@ def fix_shizuku_files():
 
 
 def fix_frida():
-    try:
-        import frida
-        tools=shutil.which('frida-ps')
-        if tools: return True,f'Frida {frida.__version__} pronto'
-    except Exception: pass
-    p=run([sys.executable,'-m','pip','install','-U','frida','frida-tools'],180)
-    return (True,'Frida instalado') if p and p.returncode==0 else (True,'Frida opcional: não disponível')
+    from frida_install import ensure_frida
+    return ensure_frida()
 
 
 def run_all():
