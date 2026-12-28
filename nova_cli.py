@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 import os
-import subprocess
 import sys
 from pathlib import Path
+from updater import update
 
 BASE = Path(__file__).resolve().parent
 from version import VERSION
@@ -21,26 +21,18 @@ def git_repo():
 
 
 def git_update():
-    if not git_repo():
-        return True, 'local copy'
-    p = run(['git', 'fetch', '--quiet', 'origin'], 60)
-    if not p or p.returncode != 0:
-        return True, 'offline, mantendo versão local'
-    p = run(['git', 'status', '--porcelain'])
-    if p and p.stdout.strip():
-        return False, 'alterações locais detectadas; atualização automática cancelada'
-    p = run(['git', 'rev-list', '--count', 'HEAD..origin/main'])
-    if p and p.returncode == 0 and int(p.stdout.strip() or '0') > 0:
-        p = run(['git', 'pull', '--ff-only', 'origin', 'main'], 90)
-        if not p or p.returncode != 0:
-            return False, 'falha ao atualizar pelo Git'
-        return True, 'atualizado'
-    return True, 'já atualizado'
+    return update()
 
 
 def bootstrap():
-    p = run([sys.executable, str(BASE / 'doctor_fix.py')], 180)
-    return bool(p and p.returncode == 0), (p.stdout if p else 'bootstrap falhou')
+    try:
+        from doctor_fix import run_all
+        results = run_all()
+        ok = all(item[1] for item in results)
+        out = '\n'.join(f"[{"+" if good else "-"}] {name}: {detail}" for name, good, detail in results)
+        return ok, out
+    except Exception as e:
+        return False, f'bootstrap falhou: {e}'
 
 
 def start():
