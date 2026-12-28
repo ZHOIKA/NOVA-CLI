@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-VERSION = '1.3.1'
+from version import VERSION
 
 
 def run(cmd, timeout=120):
