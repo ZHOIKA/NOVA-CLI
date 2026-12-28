@@ -40,6 +40,9 @@ def start():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == 'debug-app':
+        from debug_app import main as debug_app_main
+        return debug_app_main(sys.argv[2:])
     print(f'NOVA CLI v{VERSION}')
     print('syncing...')
     ok, msg = git_update()

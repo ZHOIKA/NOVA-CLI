@@ -24,15 +24,23 @@ def _termux_uid():
 def available():
     if not RISH.is_file() or not os.access(RISH, os.X_OK):
         return False, 'rish não encontrado'
-    uid = _termux_uid()
-    if uid is None:
-        return False, 'UID do Termux não identificado'
     try:
-        inner = f"export RISH_APPLICATION_ID=com.termux; exec {shlex.quote(str(RISH))} -c id"
-        p = subprocess.run(
-            ['su', str(uid), '-s', '/system/bin/sh', '-c', inner],
-            capture_output=True, text=True, timeout=8
-        )
+        if os.getuid() == 0:
+            uid = _termux_uid()
+            if uid is None:
+                return False, 'UID do Termux não identificado'
+            inner = f"export RISH_APPLICATION_ID=com.termux; exec {shlex.quote(str(RISH))} -c id"
+            p = subprocess.run(
+                ['su', str(uid), '-s', '/system/bin/sh', '-c', inner],
+                capture_output=True, text=True, timeout=8
+            )
+        else:
+            env = os.environ.copy()
+            env['RISH_APPLICATION_ID'] = 'com.termux'
+            p = subprocess.run(
+                [str(RISH), '-c', 'id'], env=env,
+                capture_output=True, text=True, timeout=8
+            )
         if p.returncode == 0 and 'uid=2000' in p.stdout:
             return True, p.stdout.strip()
         return False, p.stderr.strip() or p.stdout.strip() or 'Shizuku indisponível'
@@ -42,17 +50,28 @@ def available():
 
 def exec_cmd(command: str, timeout: int = 15):
     """Executa um comando Android pelo Shizuku."""
-    uid = _termux_uid()
-    if uid is None:
-        raise RuntimeError('UID do Termux não identificado')
-    inner = (
-        'export RISH_APPLICATION_ID=com.termux; '
-        f'exec {shlex.quote(str(RISH))} -c {shlex.quote(command)}'
-    )
-    p = subprocess.run(
-        ['su', str(uid), '-s', '/system/bin/sh', '-c', inner],
-        capture_output=True, text=True, timeout=timeout
-    )
+    ok, detail = available()
+    if not ok:
+        raise RuntimeError(detail)
+    if os.getuid() == 0:
+        uid = _termux_uid()
+        if uid is None:
+            raise RuntimeError('UID do Termux não identificado')
+        inner = (
+            'export RISH_APPLICATION_ID=com.termux; '
+            f'exec {shlex.quote(str(RISH))} -c {shlex.quote(command)}'
+        )
+        p = subprocess.run(
+            ['su', str(uid), '-s', '/system/bin/sh', '-c', inner],
+            capture_output=True, text=True, timeout=timeout
+        )
+    else:
+        env = os.environ.copy()
+        env['RISH_APPLICATION_ID'] = 'com.termux'
+        p = subprocess.run(
+            [str(RISH), '-c', command], env=env,
+            capture_output=True, text=True, timeout=timeout
+        )
     if p.returncode != 0:
         raise RuntimeError(p.stderr.strip() or p.stdout.strip() or 'Comando Shizuku falhou')
     return p.stdout
