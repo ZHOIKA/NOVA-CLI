@@ -3,6 +3,8 @@ from __future__ import annotations
 import os, shutil, subprocess, sys, time
 from pathlib import Path
 from ui import startup_banner
+from version import VERSION
+from updater import check_remote, update
 
 BASE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -142,6 +144,17 @@ def diagnose():
 
 def main():
     startup_banner()
+    print(f'NOVA v{VERSION}')
+    try:
+        remote_ok, remote_msg = check_remote()
+        if remote_ok and remote_msg == 'nova versão disponível':
+            print('Nova versão disponível. Atualizando...')
+            ok,msg = update()
+            print('[+] '+msg if ok else '[-] '+msg)
+            if ok:
+                os.execv(sys.executable,[sys.executable,str(BASE/'setup_and_start.py')])
+    except Exception:
+        pass
     dep_ok, _ = diagnose()
     if not dep_ok:
         print('Algumas dependências falharam. O launcher não será iniciado.')
