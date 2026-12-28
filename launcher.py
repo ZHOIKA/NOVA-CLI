@@ -10,6 +10,8 @@ from backend import backend, run as backend_run, shizuku_available
 PACKAGE='com.CrystalDev.DragonCrystalArena'
 BASE=Path(__file__).resolve().parent
 GAME_CHEATS=BASE/'games'/'dragon_crystal'/'cheats'
+LOG_DIR=BASE/'logs'
+LOG_DIR.mkdir(exist_ok=True)
 PYTHON=sys.executable
 
 def shizuku_status():
@@ -90,8 +92,12 @@ def run_script(key):
         input('Enter...')
         return
     print(f'Executando {label} | PID {pid}')
-    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH',''); subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),env=env,start_new_session=True)
-    print('Hook iniciado.')
+    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH','')
+    log_file=LOG_DIR/f'{Path(file).stem}.log'
+    log_handle=log_file.open('a', encoding='utf-8')
+    subprocess.Popen([PYTHON,str(BASE/file)], cwd=str(BASE), env=env, stdin=subprocess.DEVNULL, stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
+    log_handle.close()
+    print(f'Hook iniciado. Log: {log_file.relative_to(BASE)}')
     input('Enter...')
 
 
@@ -145,7 +151,11 @@ def main():
             for k in GOD_MODE:
                 if k in SCRIPTS:
                     label,file=SCRIPTS[k]
-                    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH',''); subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),env=env,start_new_session=True)
+                    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH','')
+                    log_file=LOG_DIR/f'{Path(file).stem}.log'
+                    log_handle=log_file.open('a', encoding='utf-8')
+                    subprocess.Popen([PYTHON,str(BASE/file)], cwd=str(BASE), env=env, stdin=subprocess.DEVNULL, stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
+                    log_handle.close()
                     print(' OK',label)
                     time.sleep(.25)
             input('Enter...'); continue
