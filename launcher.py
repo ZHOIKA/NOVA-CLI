@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+import os, subprocess, sys, time
+from pathlib import Path
+from ui import title, hr, menu_line
+from games import GAMES, select_game, current_game
+
+from bootstrap import prepare
+from backend import backend, run as backend_run, shizuku_available
+
+PACKAGE='com.CrystalDev.DragonCrystalArena'
+BASE=Path(__file__).resolve().parent
+PYTHON=sys.executable
+
+def shizuku_status():
+    return shizuku_available()
+
+
+
+def sync_game():
+    global PACKAGE
+    PACKAGE = current_game().package
+
+
+def select_game_menu():
+    while True:
+        title('NOVA TOOL','select game')
+        print()
+        print('  AVAILABLE TARGETS')
+        hr()
+        for key, game in GAMES.items():
+            menu_line(key, game.name)
+        hr()
+        menu_line('0','exit')
+        print()
+        choice=input(' game > ').strip()
+        if choice == '0':
+            raise SystemExit(0)
+        game=select_game(choice)
+        if game:
+            sync_game()
+            return
+
+SCRIPTS={
+ '1':('Vida infinita','vida_infinita_dragon_crystal.py'),
+ '2':('Energia infinita','recursos_recarga_v3.py'),
+ '3':('No cooldown','sem_cooldown_dragon_crystal.py'),
+ '4':('Anti-knockback','anti_knockback_dragon_crystal.py'),
+ '5':('Aura infinita','aura_infinita_visual.py'),
+ '6':('Aura recarga','aura_recarga_infinita.py'),
+ '7':('Rainbow','zk_rainbow_nativo.py'),
+ '8':('TAG ADM','zk_dualtag.py'),
+ '9':('Velocidade 5x','dragon_velocidade_2x.py'),
+ '10':('Poder frente/trás','poder_frente_tras_v3.py'),
+ '11':('Poder 8 direções','poder_todas_direcoes.py'),
+}
+
+GOD_MODE=[
+ '1','2','3','4','5','6','7','8','9'
+]
+
+
+def detect_pid():
+    b=backend()
+    try:
+        p=backend_run(f"pidof {PACKAGE}")
+        raw=p.stdout.strip()
+        if p.returncode==0 and raw:
+            return int(raw.split()[0]), [(b, p.stdout.strip())]
+        return None, [(b, p.stderr.strip() or 'pid não encontrado')]
+    except Exception as e:
+        return None, [(b, str(e))]
+
+
+def open_game():
+    subprocess.run(['am','start','-n',f'{PACKAGE}/com.unity3d.player.UnityPlayerActivity'],capture_output=True,text=True,check=False)
+    for _ in range(20):
+        pid,_=detect_pid()
+        if pid:
+            return pid
+        time.sleep(.5)
+    return None
+
+
+def run_script(key):
+    label,file=SCRIPTS[key]
+    pid,_=detect_pid()
+    if not pid:
+        print('Jogo não detectado. Use A para abrir.')
+        input('Enter...')
+        return
+    print(f'Executando {label} | PID {pid}')
+    subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),start_new_session=True)
+    print('Hook iniciado.')
+    input('Enter...')
+
+
+def screen():
+    pid,checks=detect_pid()
+    b=backend()
+    title('NOVA TOOL','Dragon Crystal')
+    print(f' PACKAGE   {PACKAGE}')
+    print(f' PID       {pid if pid else "-"}')
+    print(f' BACKEND   {b}')
+    hr()
+    menu_line('A','open / reopen game')
+    menu_line('B','backend mode')
+    menu_line('G','god mode')
+    menu_line('D','diagnostics')
+    hr()
+    for k,(label,_) in SCRIPTS.items():
+        menu_line(k,label)
+    hr()
+    menu_line('0','exit')
+    print()
+
+
+def main():
+    select_game_menu()
+    for name, ok, detail in prepare():
+        if not ok:
+            print(f'[{name}] {detail}')
+    while True:
+        screen()
+        c=input('Escolha: ').strip().lower()
+        if c=='0': return
+        if c=='a':
+            pid=open_game(); print('PID detectado:',pid if pid else 'não detectado'); input('Enter...'); continue
+        if c=='b':
+            current=os.environ.get('NOVA_BACKEND','AUTO')
+            print('Backend atual:',current)
+            print('1= AUTO | 2= ROOT | 3= SHIZUKU | 4= NORMAL')
+            choice=input('Escolha backend: ').strip()
+            mapping={'1':'AUTO','2':'ROOT','3':'SHIZUKU','4':'NORMAL'}
+            if choice in mapping:
+                os.environ['NOVA_BACKEND']=mapping[choice]
+                print('Backend definido:',mapping[choice])
+            input('Enter...')
+            continue
+        if c=='d':
+            pid,checks=detect_pid(); print('PID=',pid); print('checagens:'); [print(' ',name,'=>',value) for name,value in checks]; input('Enter...'); continue
+        if c=='g':
+            pid=open_game() if not detect_pid()[0] else detect_pid()[0]
+            print('Modo Deus | PID',pid)
+            for k in GOD_MODE:
+                if k in SCRIPTS:
+                    label,file=SCRIPTS[k]
+                    subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),start_new_session=True)
+                    print(' OK',label)
+                    time.sleep(.25)
+            input('Enter...'); continue
+        if c in SCRIPTS:
+            run_script(c); continue
+        print('Opção inválida.'); time.sleep(1)
+
+if __name__=='__main__':
+    main()
