@@ -18,10 +18,17 @@ def is_git_repo():
 
 
 def _stash_local():
-    p = run(['git', 'status', '--porcelain'])
+    p = run(['git', 'status', '--porcelain', '--untracked-files=all'])
     if not p:
         return False, False, 'não foi possível ler o estado Git'
-    if not p.stdout.strip():
+    lines = [line for line in p.stdout.splitlines() if line.strip()]
+    meaningful = []
+    for line in lines:
+        path = line[3:].strip() if len(line) >= 4 else line.strip()
+        if path.startswith('__pycache__/') or path.endswith('.pyc') or path.endswith('.pyo'):
+            continue
+        meaningful.append(line)
+    if not meaningful:
         return True, False, 'sem alterações locais'
     msg = 'nova-auto-save'
     s = run(['git', 'stash', 'push', '--include-untracked', '-m', msg], 30)
