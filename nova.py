@@ -124,7 +124,10 @@ def main():
         raise SystemExit(0 if update_cmd() else 1)
     if cmd=='start':
         os.execv(sys.executable,[sys.executable,str(BASE/'setup_and_start.py')])
-    print('Uso: python nova.py doctor | repair | update | start')
+    if cmd=='debug-app':
+        from debug_app import main as debug_app_main
+        raise SystemExit(debug_app_main(sys.argv[2:]))
+    print('Uso: python nova.py doctor | repair | update | start | debug-app PACOTE --own-build')
     raise SystemExit(2)
 
 if __name__=='__main__': main()
