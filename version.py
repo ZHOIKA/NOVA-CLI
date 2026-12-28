@@ -1,2 +1,2 @@
-VERSION = '1.3.6'
-CODENAME = 'AutoSetup'
+VERSION = '1.3.7'
+CODENAME = 'FridaReady'
