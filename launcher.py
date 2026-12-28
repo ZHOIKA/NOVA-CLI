@@ -9,6 +9,7 @@ from backend import backend, run as backend_run, shizuku_available
 
 PACKAGE='com.CrystalDev.DragonCrystalArena'
 BASE=Path(__file__).resolve().parent
+GAME_CHEATS=BASE/'games'/'dragon_crystal'/'cheats'
 PYTHON=sys.executable
 
 def shizuku_status():
@@ -41,17 +42,17 @@ def select_game_menu():
             return
 
 SCRIPTS={
- '1':('Vida infinita','vida_infinita_dragon_crystal.py'),
- '2':('Energia infinita','recursos_recarga_v3.py'),
- '3':('No cooldown','sem_cooldown_dragon_crystal.py'),
- '4':('Anti-knockback','anti_knockback_dragon_crystal.py'),
- '5':('Aura infinita','aura_infinita_visual.py'),
- '6':('Aura recarga','aura_recarga_infinita.py'),
- '7':('Rainbow','zk_rainbow_nativo.py'),
- '8':('TAG ADM','zk_dualtag.py'),
- '9':('Velocidade 5x','dragon_velocidade_2x.py'),
- '10':('Poder frente/trás','poder_frente_tras_v3.py'),
- '11':('Poder 8 direções','poder_todas_direcoes.py'),
+ '1':('Vida infinita','games/dragon_crystal/cheats/vida_infinita_dragon_crystal.py'),
+ '2':('Energia infinita','games/dragon_crystal/cheats/recursos_recarga_v3.py'),
+ '3':('No cooldown','games/dragon_crystal/cheats/sem_cooldown_dragon_crystal.py'),
+ '4':('Anti-knockback','games/dragon_crystal/cheats/anti_knockback_dragon_crystal.py'),
+ '5':('Aura infinita','games/dragon_crystal/cheats/aura_infinita_visual.py'),
+ '6':('Aura recarga','games/dragon_crystal/cheats/aura_recarga_infinita.py'),
+ '7':('Rainbow','games/dragon_crystal/cheats/zk_rainbow_nativo.py'),
+ '8':('TAG ADM','games/dragon_crystal/cheats/zk_dualtag.py'),
+ '9':('Velocidade 5x','games/dragon_crystal/cheats/dragon_velocidade_2x.py'),
+ '10':('Poder frente/trás','games/dragon_crystal/cheats/poder_frente_tras_v3.py'),
+ '11':('Poder 8 direções','games/dragon_crystal/cheats/poder_todas_direcoes.py'),
 }
 
 GOD_MODE=[
@@ -89,7 +90,7 @@ def run_script(key):
         input('Enter...')
         return
     print(f'Executando {label} | PID {pid}')
-    subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),start_new_session=True)
+    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH',''); subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),env=env,start_new_session=True)
     print('Hook iniciado.')
     input('Enter...')
 
@@ -144,7 +145,7 @@ def main():
             for k in GOD_MODE:
                 if k in SCRIPTS:
                     label,file=SCRIPTS[k]
-                    subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),start_new_session=True)
+                    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH',''); subprocess.Popen([PYTHON,str(BASE/file)],cwd=str(BASE),env=env,start_new_session=True)
                     print(' OK',label)
                     time.sleep(.25)
             input('Enter...'); continue
