@@ -139,7 +139,8 @@ def diagnose():
     print('-' * 62)
     print(f'Backend escolhido automaticamente: {backend}')
     print('=' * 62 + '\n')
-    return dep_ok, backend
+    core_ok = bundle_ok and (root or shk or backend == 'NORMAL')
+    return core_ok, backend
 
 
 def main():
@@ -162,7 +163,7 @@ def main():
         pass
     dep_ok, _ = diagnose()
     if not dep_ok:
-        print('Algumas dependências falharam. O launcher não será iniciado.')
+        print('Ambiente sem backend utilizável. O launcher não será iniciado.')
         input('Enter...')
         return 1
     time.sleep(0.8)
