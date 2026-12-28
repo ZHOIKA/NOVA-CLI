@@ -5,6 +5,7 @@ from pathlib import Path
 from ui import startup_banner
 from version import VERSION
 from updater import check_remote, update
+from dependencies import ensure_all
 
 BASE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -114,6 +115,16 @@ def python_deps():
     return True, 'Frida instalado'
 
 
+
+def prepare_dependencies():
+    print('')
+    print('DEPENDENCIES')
+    print('-' * 62)
+    for name, ok, msg in ensure_all():
+        mark='✓' if ok else '!'
+        print(f'  {mark} {name:<12} {msg}')
+    print('-' * 62)
+
 def diagnose():
     print('\n' + '=' * 62)
     print('                 NOVA CHEAT TOOL')
@@ -161,6 +172,7 @@ def main():
         install_cli.main()
     except Exception:
         pass
+    prepare_dependencies()
     dep_ok, _ = diagnose()
     if not dep_ok:
         print('Ambiente sem backend utilizável. O launcher não será iniciado.')
