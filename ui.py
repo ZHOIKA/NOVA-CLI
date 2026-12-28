@@ -51,7 +51,7 @@ def menu_line(key, text, active=False):
     print(f' {prefix} {key:>2}  {text}')
 
 
-def startup_banner(duration=1.5):
+def startup_banner(duration=3.6):
     """Banner animado curto, estilo terminal técnico."""
     clear()
     frames = [
@@ -66,7 +66,7 @@ def startup_banner(duration=1.5):
         '██║ ╚████║╚██████╔╝  ╚██╔╝  ██║  ██║',
         '╚═╝  ╚═══╝ ╚═════╝    ╚═╝   ╚═╝  ╚═╝',
     ]
-    steps = max(1, int(duration / 0.18))
+    steps = max(1, int(duration / 0.45))
     for i in range(steps):
         clear()
         glow = [CYAN, BLUE, MAGENTA, CYAN][i % 4]
@@ -81,7 +81,7 @@ def startup_banner(duration=1.5):
         filled = min(bar_len, int((i+1) / steps * bar_len))
         bar = '█' * filled + '░' * (bar_len - filled)
         print(' ' * ((W-bar_len)//2) + CYAN + bar + RESET)
-        time.sleep(0.16)
+        time.sleep(0.45)
 
     clear()
     print()
@@ -90,4 +90,4 @@ def startup_banner(duration=1.5):
     print()
     print(' ' * 13 + DIM + 'UNIVERSAL CONTROL TOOL' + RESET)
     print()
-    time.sleep(0.35)
+    time.sleep(1.2)
