@@ -31,20 +31,8 @@ def pkg_install(packages: list[tuple[str,str]]):
 
 
 def ensure_python():
-    try:
-        import frida  # noqa: F401
-        frida_ok = True
-    except Exception:
-        frida_ok = False
-    tools_ok = has('frida-ps')
-    if frida_ok and tools_ok:
-        return True, 'Frida pronto'
-    # Frida é útil para os módulos de instrumentação, mas não impede o modo
-    # Shizuku de funcionar quando o pip/arquitetura do aparelho não suporta.
-    r = run([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', '-U', 'frida', 'frida-tools'], 300)
-    if r and r.returncode == 0:
-        return True, 'Frida instalado'
-    return False, 'Frida não disponível neste aparelho'
+    from frida_install import ensure_frida
+    return ensure_frida()
 
 
 def ensure_all():

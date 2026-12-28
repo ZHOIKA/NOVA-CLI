@@ -100,19 +100,8 @@ def shizuku_test():
 
 
 def python_deps():
-    try:
-        import frida  # noqa: F401
-        frida_ok = True
-    except Exception:
-        frida_ok = False
-    tools_ok = shutil.which('frida-ps') is not None
-    if frida_ok and tools_ok:
-        return True, 'Frida pronto'
-    print('  → Instalando componentes Python...')
-    p = run([sys.executable, '-m', 'pip', 'install', '-U', 'frida', 'frida-tools'], 180)
-    if not p or p.returncode != 0:
-        return False, 'não foi possível instalar Frida'
-    return True, 'Frida instalado'
+    from frida_install import ensure_frida
+    return ensure_frida()
 
 
 

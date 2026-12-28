@@ -24,21 +24,8 @@ def cmd_ok(args, timeout=20):
 
 
 def install_python_deps():
-    try:
-        import frida  # noqa: F401
-        frida_ok = True
-    except Exception:
-        frida_ok = False
-    tools_ok = shutil.which('frida-ps') is not None
-    if frida_ok and tools_ok:
-        return True, 'Frida já instalado'
-    p = subprocess.run([
-        os.environ.get('PREFIX', '') + '/bin/pip' if os.path.exists(os.environ.get('PREFIX', '') + '/bin/pip') else 'pip',
-        'install', '-U', 'frida', 'frida-tools'
-    ], capture_output=True, text=True, timeout=180)
-    if p.returncode != 0:
-        return False, p.stderr.strip() or 'falha no pip'
-    return True, 'Frida instalado'
+    from frida_install import ensure_frida
+    return ensure_frida()
 
 
 def install_rish_files():
