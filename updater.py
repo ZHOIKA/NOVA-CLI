@@ -100,7 +100,7 @@ def update():
         return False, p.stderr.strip() if p else 'fast-forward falhou'
     restore_ok, restore_msg = _restore_local(stashed)
     if not restore_ok:
-        return False, f'código atualizado ({count} commit(s)); {restore_msg}'
+        return True, f'código atualizado ({count} commit(s)); restauração local em conflito, stash preservado'
     return True, f'atualizado ({count} commit(s)); {restore_msg}'
 
 
