@@ -57,6 +57,14 @@ def ensure_all():
     results.append(('ADB', ok, msg))
     ok, msg = ensure_python()
     results.append(('Frida', ok, msg))
+    try:
+        from frida_setup import download_server, server_status
+        ok, msg = download_server()
+        results.append(('Frida srv', ok, msg))
+        ok2, msg2 = server_status()
+        results.append(('Frida srv', ok2, msg2))
+    except Exception as e:
+        results.append(('Frida srv', False, f'erro: {e}'))
     return results
 
 
