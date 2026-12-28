@@ -2,6 +2,7 @@
 from __future__ import annotations
 import subprocess
 from pathlib import Path
+from security import verify_origin, verify_branch, repo_ok
 
 BASE = Path(__file__).resolve().parent
 
@@ -9,7 +10,7 @@ BASE = Path(__file__).resolve().parent
 def run(args, timeout=60):
     try:
         return subprocess.run(args, cwd=BASE, capture_output=True, text=True, timeout=timeout)
-    except Exception as e:
+    except Exception:
         return None
 
 
@@ -17,21 +18,28 @@ def is_git_repo():
     return (BASE / '.git').is_dir()
 
 
-def _stash_local():
+def _meaningful_status():
     p = run(['git', 'status', '--porcelain', '--untracked-files=all'])
     if not p:
-        return False, False, 'não foi possível ler o estado Git'
-    lines = [line for line in p.stdout.splitlines() if line.strip()]
-    meaningful = []
-    for line in lines:
-        path = line[3:].strip() if len(line) >= 4 else line.strip()
-        if path.startswith('__pycache__/') or path.endswith('.pyc') or path.endswith('.pyo'):
+        return None
+    lines = []
+    for line in p.stdout.splitlines():
+        if not line.strip():
             continue
-        meaningful.append(line)
-    if not meaningful:
+        path = line[3:].strip() if len(line) >= 4 else line.strip()
+        if path.startswith('__pycache__/') or path.endswith(('.pyc','.pyo','.log')):
+            continue
+        lines.append(line)
+    return lines
+
+
+def _stash_local():
+    lines = _meaningful_status()
+    if lines is None:
+        return False, False, 'não foi possível ler o estado Git'
+    if not lines:
         return True, False, 'sem alterações locais'
-    msg = 'nova-auto-save'
-    s = run(['git', 'stash', 'push', '--include-untracked', '-m', msg], 30)
+    s = run(['git', 'stash', 'push', '--include-untracked', '-m', 'nova-auto-save'], 30)
     if not s or s.returncode != 0:
         return False, False, s.stderr.strip() if s else 'falha ao salvar alterações locais'
     return True, True, 'alterações locais salvas temporariamente'
@@ -43,21 +51,41 @@ def _restore_local(stashed):
     p = run(['git', 'stash', 'pop'], 30)
     if p and p.returncode == 0:
         return True, 'alterações locais restauradas'
-    detail = p.stdout.strip() if p else ''
-    err = p.stderr.strip() if p else ''
-    return False, 'conflito ao restaurar alterações locais. Seus arquivos continuam preservados no stash. ' + (err or detail)
+    return False, 'conflito ao restaurar alterações locais; stash preservado'
+
+
+def _security_gate():
+    if not repo_ok():
+        return True, 'cópia local'
+    ok, msg = verify_origin()
+    if not ok:
+        return False, msg
+    ok, branch = verify_branch()
+    if not ok:
+        return False, f'branch não suportada: {branch}'
+    return True, 'origem verificada'
 
 
 def update():
+    ok, msg = _security_gate()
+    if not ok:
+        return False, 'segurança: ' + msg
     if not is_git_repo():
         return True, 'cópia local'
     ok, stashed, msg = _stash_local()
     if not ok:
         return False, msg
-    p = run(['git', 'fetch', '--quiet', 'origin'], 60)
+    p = run(['git', 'fetch', '--quiet', '--no-tags', 'origin', 'main'], 60)
     if not p or p.returncode != 0:
         _restore_local(stashed)
         return True, 'offline, mantendo versão local'
+    p = run(['git', 'merge-base', '--is-ancestor', 'HEAD', 'origin/main'])
+    if p is None or p.returncode not in (0,1):
+        _restore_local(stashed)
+        return False, 'não foi possível validar a atualização'
+    if p.returncode == 1:
+        _restore_local(stashed)
+        return False, 'histórico divergente; atualização automática bloqueada'
     p = run(['git', 'rev-list', '--count', 'HEAD..origin/main'])
     if not p or p.returncode != 0:
         _restore_local(stashed)
@@ -66,10 +94,10 @@ def update():
     if count == 0:
         _restore_local(stashed)
         return True, 'já atualizado'
-    p = run(['git', 'pull', '--ff-only', 'origin', 'main'], 90)
+    p = run(['git', 'merge', '--ff-only', 'origin/main'], 90)
     if not p or p.returncode != 0:
         _restore_local(stashed)
-        return False, p.stderr.strip() if p else 'git pull falhou'
+        return False, p.stderr.strip() if p else 'fast-forward falhou'
     restore_ok, restore_msg = _restore_local(stashed)
     if not restore_ok:
         return False, f'código atualizado ({count} commit(s)); {restore_msg}'
@@ -77,11 +105,19 @@ def update():
 
 
 def check_remote():
+    ok, msg = _security_gate()
+    if not ok:
+        return False, 'segurança: ' + msg
     if not is_git_repo():
         return False, 'não é um clone Git'
-    p = run(['git', 'fetch', '--quiet', 'origin'], 60)
+    p = run(['git', 'fetch', '--quiet', '--no-tags', 'origin', 'main'], 60)
     if not p or p.returncode != 0:
         return False, 'sem acesso ao GitHub'
+    p = run(['git', 'merge-base', '--is-ancestor', 'HEAD', 'origin/main'])
+    if not p or p.returncode not in (0,1):
+        return False, 'não foi possível validar o histórico remoto'
+    if p.returncode == 1:
+        return False, 'histórico divergente'
     p = run(['git', 'rev-list', '--count', 'HEAD..origin/main'])
     if not p or p.returncode != 0:
         return False, 'versão remota indisponível'
