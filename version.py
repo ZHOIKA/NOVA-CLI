@@ -1,2 +1,2 @@
-VERSION = '1.3.7'
-CODENAME = 'FridaReady'
+VERSION = '1.3.8'
+CODENAME = 'FridaEnv'
