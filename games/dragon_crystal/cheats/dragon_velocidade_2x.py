@@ -2,12 +2,12 @@ from alvo_jogo import get_pid
 import frida, subprocess, time, json
 
 PACKAGE = "com.CrystalDev.DragonCrystalArena"
-MULTIPLIER = 5.0
+MULTIPLIER = 4.0
 
 pid = get_pid()
 
 JS = r"""
-const MULTIPLIER = 5.0;
+const MULTIPLIER = 4.0;
 
 const m = Process.findModuleByName("libil2cpp.so");
 if (!m) throw Error("libil2cpp.so ausente");
@@ -90,43 +90,38 @@ function isLocalAttributes(p){
   }
 }
 
-// Captura o PlayerAttributes do jogador local através de PlayerComponents._attributes.
-// PlayerComponents._attributes fica em +0x38.
-Interceptor.attach(moveMI.readPointer(), {
-  onEnter(args){
-    try{
-      if(localAttributes.isNull() || !isLocalAttributes(args[0]))
-        return;
-    }catch(_){}
-  },
-  onLeave(ret){
-    if(localAttributes.isNull() || ret.isNull())
-      return;
+// PlayerAttributes._attributes fica em +0x38.
+// Para retorno float, usar ret.readFloat()/ret.replace(ptr(bits)) é incorreto aqui:
+// o retval do Interceptor não representa um endereço de memória contendo o float.
+// Substituímos o método por NativeCallback e deixamos o ABI de float a cargo do Frida.
+const moveOriginal = new NativeFunction(
+  moveMI.readPointer(),
+  "float",
+  ["pointer","pointer"]
+);
 
-    try{
-      const before = ret.readFloat();
-      if(!Number.isFinite(before))
-        return;
+const moveReplacement = new NativeCallback(
+  function(self, method){
+    const before = moveOriginal(self, method);
 
-      const buf = new ArrayBuffer(4);
-      const dv = new DataView(buf);
-      dv.setFloat32(0, before * MULTIPLIER, true);
-      const bits = dv.getUint32(0, true);
-      ret.replace(ptr(bits));
+    if(localAttributes.isNull() || !isLocalAttributes(self) || !Number.isFinite(before))
+      return before;
 
-      if(seen++ < 15){
-        send({
-          event:"velocidade_local",
-          antes:before,
-          depois:before * MULTIPLIER
-        });
-      }
-    }catch(e){
-      if(seen < 3)
-        send({event:"error",message:String(e)});
+    const after = before * MULTIPLIER;
+    if(seen++ < 25){
+      send({
+        event:"velocidade_local",
+        antes:before,
+        depois:after
+      });
     }
-  }
-});
+    return after;
+  },
+  "float",
+  ["pointer","pointer"]
+);
+
+Interceptor.replace(moveMI.readPointer(), moveReplacement);
 
 // Encontra o PlayerComponents local sempre que UpdateName é chamado.
 const updateMI = findMethod(PC,"UpdateName");
