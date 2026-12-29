@@ -109,12 +109,14 @@ def prepare_dependencies():
     print('')
     print('DEPENDENCIES')
     print('-' * 62)
-    for name, ok, msg in ensure_all():
+    results = ensure_all()
+    for name, ok, msg in results:
         mark='✓' if ok else '!'
         print(f'  {mark} {name:<12} {msg}')
     print('-' * 62)
+    return results
 
-def diagnose():
+def diagnose(results=None):
     print('\n' + '=' * 62)
     print('                 NOVA CHEAT TOOL')
     print('                 preparação automática')
@@ -122,7 +124,8 @@ def diagnose():
     ok('Python', sys.executable)
     if shutil.which('adb'): ok('ADB', shutil.which('adb'))
     else: warn('ADB', 'não encontrado')
-    dep_ok, dep_msg = python_deps()
+    frida_result = next((r for r in (results or []) if r[0] == 'Frida'), None)
+    dep_ok, dep_msg = frida_result[1:] if frida_result else python_deps()
     (ok if dep_ok else warn)('Frida', dep_msg)
     bundle_ok, bundle_msg = prepare_shizuku_files()
     (ok if bundle_ok else warn)('Shizuku arquivos', bundle_msg)
@@ -161,8 +164,8 @@ def main():
         install_cli.main()
     except Exception:
         pass
-    prepare_dependencies()
-    dep_ok, _ = diagnose()
+    results = prepare_dependencies()
+    dep_ok, _ = diagnose(results)
     if not dep_ok:
         print('Ambiente sem backend utilizável. O launcher não será iniciado.')
         input('Enter...')
