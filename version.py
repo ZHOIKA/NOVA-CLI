@@ -1,2 +1,2 @@
-VERSION = '1.3.10'
-CODENAME = 'FridaEnv'
+VERSION = '1.4.0'
+CODENAME = 'Neon'

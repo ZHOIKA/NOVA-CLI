@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os, subprocess, sys, time
 from pathlib import Path
-from ui import title, hr, menu_line
+from ui import title, menu_line, section, info_row
 from version import VERSION, CODENAME
 from games import GAMES, select_game, current_game
 
@@ -29,11 +29,10 @@ def select_game_menu():
     while True:
         title(f'NOVA TOOL v{VERSION}', f'{CODENAME} · select game')
         print()
-        print('  AVAILABLE TARGETS')
-        hr()
+        section('Jogos')
         for key, game in GAMES.items():
             menu_line(key, game.name)
-        hr()
+        section('Sair')
         menu_line('0','exit')
         print()
         choice=input(' game > ').strip()
@@ -117,18 +116,23 @@ def screen():
     pid,checks=detect_pid()
     b=backend()
     title(f'NOVA TOOL v{VERSION}', f'{CODENAME} · Dragon Crystal')
-    print(f' PACKAGE   {PACKAGE}')
-    print(f' PID       {pid if pid else "-"}')
-    print(f' BACKEND   {b}')
-    hr()
+    print()
+    section('Sessão')
+    info_row('PACKAGE', PACKAGE)
+    info_row('PID', pid if pid else '-')
+    info_row('BACKEND', b)
+    print()
+    section('Controles')
     menu_line('A','open / reopen game')
     menu_line('B','backend mode')
     menu_line('G','god mode')
     menu_line('D','diagnostics')
-    hr()
+    print()
+    section('Módulos')
     for k,(label,_) in SCRIPTS.items():
         menu_line(k,label)
-    hr()
+    print()
+    section('Sair')
     menu_line('0','exit')
     print()
 
