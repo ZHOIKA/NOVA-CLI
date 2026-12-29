@@ -19,7 +19,6 @@ def shizuku_status():
     return shizuku_available()
 
 
-
 def sync_game():
     global PACKAGE
     PACKAGE = current_game().package
@@ -52,7 +51,7 @@ SCRIPTS={
  '6':('Aura recarga','games/dragon_crystal/cheats/aura_recarga_infinita.py'),
  '7':('Rainbow','games/dragon_crystal/cheats/zk_rainbow_nativo.py'),
  '8':('TAG ADM','games/dragon_crystal/cheats/zk_dualtag.py'),
- '9':('Velocidade 5x','games/dragon_crystal/cheats/dragon_velocidade_2x.py'),
+ '9':('Velocidade 4x','games/dragon_crystal/cheats/dragon_velocidade_2x.py'),
  '10':('Poder frente/trás','games/dragon_crystal/cheats/poder_frente_tras_v3.py'),
  '11':('Poder 8 direções','games/dragon_crystal/cheats/poder_todas_direcoes.py'),
 }
@@ -85,7 +84,6 @@ def open_game():
 
 
 def frida_ready():
-    # Confirma a API antes de anunciar que um script foi iniciado.
     from frida_backend import client_check
     return client_check()
 
