@@ -15,23 +15,24 @@ class MaintenanceTests(unittest.TestCase):
         with patch.object(updater, 'run', return_value=result(1, err='permission denied')):
             self.assertIsNone(updater._meaningful_status())
 
-    def test_offline_does_not_stash(self):
+    def test_offline_does_not_modify_checkout(self):
         with patch.object(updater, '_security_gate', return_value=(True, 'ok')), \
              patch.object(updater, 'is_git_repo', return_value=True), \
-             patch.object(updater, 'run', return_value=result(1)), \
-             patch.object(updater, '_stash_local') as stash:
+             patch.object(updater, 'run', return_value=result(1)) as run:
             self.assertTrue(updater.update()[0])
-            stash.assert_not_called()
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][1], 'fetch')
 
-    def test_restore_conflict_is_reported(self):
+    def test_dirty_checkout_blocks_update(self):
         with patch.object(updater, '_security_gate', return_value=(True, 'ok')), \
              patch.object(updater, 'is_git_repo', return_value=True), \
-             patch.object(updater, 'run', side_effect=[result(), result(), result(out='1'), result()]), \
-             patch.object(updater, '_stash_local', return_value=(True, True, 'saved')), \
-             patch.object(updater, '_restore_local', return_value=(False, 'stash preservado')):
+             patch.object(updater, 'run', side_effect=[
+                 result(), result(), result(out='1'), result(out=' M setup.py\n')
+             ]) as run:
             ok, message = updater.update()
             self.assertFalse(ok)
-            self.assertIn('stash preservado', message)
+            self.assertIn('alterações locais', message)
+            self.assertEqual(run.call_count, 4)
 
     def test_missing_debug_module_is_reported(self):
         with patch.object(nova_cli.sys, 'argv', ['nova', 'debug-app']), \
