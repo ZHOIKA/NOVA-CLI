@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import urllib.request
 from pathlib import Path
+from frida_backend import android_arch, server_path, server_processes
 
 BASE = Path(__file__).resolve().parent
 RUNTIME = BASE / 'runtime' / 'frida'
@@ -24,17 +25,6 @@ def local_version():
         return frida.__version__
     except Exception:
         return None
-
-
-def android_arch():
-    m = platform.machine().lower()
-    mapping = {
-        'aarch64': 'arm64', 'arm64': 'arm64',
-        'armv7l': 'arm', 'armv8l': 'arm', 'arm': 'arm',
-        'x86_64': 'x86_64', 'amd64': 'x86_64',
-        'i686': 'x86', 'i386': 'x86', 'x86': 'x86',
-    }
-    return mapping.get(m)
 
 
 def fetch_json(url):
@@ -79,14 +69,24 @@ def download_server():
             shutil.copyfileobj(src, dst)
         digest = sha256(tmp_path)
         expected = asset.get('digest', '')
-        if expected and expected.startswith('sha256:'):
-            expected = expected.split(':',1)[1]
-            if digest.lower() != expected.lower():
-                return False, 'checksum SHA-256 inválido'
+        if not expected.startswith('sha256:'):
+            return False, 'release sem SHA-256 verificável; instalação interrompida'
+        expected = expected.split(':', 1)[1]
+        if digest.lower() != expected.lower():
+            return False, 'checksum SHA-256 inválido'
         raw = tmp_path.read_bytes()
         data = lzma.decompress(raw)
-        SERVER.write_bytes(data)
-        os.chmod(SERVER, 0o755)
+        if elf_arch_bytes(data) != arch:
+            return False, 'arquitetura ELF do asset diferente da arquitetura detectada'
+        fd, staged = tempfile.mkstemp(prefix='.frida-server-', dir=str(RUNTIME))
+        try:
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(data)
+            os.chmod(staged, 0o755)
+            os.replace(staged, SERVER)
+        finally:
+            if os.path.exists(staged):
+                os.unlink(staged)
         return True, f'frida-server {version} / {arch} instalado'
     except Exception as e:
         return False, str(e)
@@ -96,14 +96,24 @@ def download_server():
 
 
 def server_status():
-    if not SERVER.is_file():
+    path = server_path()
+    if not path:
         return False, 'frida-server ainda não instalado'
-    try:
-        p = subprocess.run(['ps','-A'],capture_output=True,text=True,timeout=5)
-        if 'frida-server' in p.stdout:
-            return True, 'frida-server ativo'
-    except Exception: pass
-    return True, 'frida-server presente (não iniciado)'
+    pids = server_processes()
+    if pids:
+        return True, f'frida-server detectado: PIDs {pids}; API não testada'
+    return False, f'frida-server instalado em {path}, processo não detectado'
+
+
+def elf_arch_bytes(data):
+    import struct
+    if len(data) < 20 or data[:4] != b'\x7fELF':
+        return None
+    endian = {1: '<', 2: '>'}.get(data[5])
+    if not endian:
+        return None
+    return {(1, 40): 'arm', (2, 183): 'arm64', (1, 3): 'x86',
+            (2, 62): 'x86_64'}.get((data[4], struct.unpack(endian + 'H', data[18:20])[0]))
 
 if __name__ == '__main__':
     ok,msg=download_server(); print(('[+]' if ok else '[-]')+' '+msg)
