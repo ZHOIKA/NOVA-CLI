@@ -37,6 +37,22 @@ def root_kind():
     return provider, context
 
 
+def server_loader_environment(pid):
+    """Read only loader-related variables; never include the full environment in logs."""
+    try:
+        values = Path(f'/proc/{pid}/environ').read_bytes().split(b'\0')
+        paths = next((item.split(b'=', 1)[1].decode('utf-8', 'replace')
+                      for item in values if item.startswith(b'LD_LIBRARY_PATH=')), '')
+        preload = any(item.startswith(b'LD_PRELOAD=') for item in values)
+    except OSError as exc:
+        return {'ok': False, 'detail': f'ambiente do processo inacessível: {exc}'}
+    termux_path = '/data/data/com.termux/files/usr/lib'
+    polluted = termux_path in paths.split(':')
+    return {'ok': not polluted and not preload,
+            'detail': f'LD_LIBRARY_PATH={paths or "não definido"}; '
+                      f'LD_PRELOAD={"definido" if preload else "não definido"}'}
+
+
 def dependencies():
     path = Path('/apex/com.android.art/lib64/libart.so')
     if not path.is_file():
@@ -91,6 +107,8 @@ def collect():
         checks['ELF'] = {'ok': False, 'detail': 'sem executável para verificar'}
     pids = fb.server_processes()
     checks['PROCESSO'] = {'ok': bool(pids), 'detail': f'PIDs {pids}' if pids else 'frida-server não encontrado no ps'}
+    checks['AMBIENTE SERVER'] = (server_loader_environment(pids[0]) if pids else
+                                 {'ok': False, 'detail': 'processo ausente'})
     try:
         import frida
         client = frida.__version__
@@ -127,6 +145,9 @@ def collect():
         recommendations.append('Conferir versão do binário em execução e do cliente; não assumir a versão do arquivo instalado')
     if probe['transport'][0] and not probe['processes'][0]:
         recommendations.append('Coletar a saída integral da falha Frida e logs do frida-server; não inferir funcionalidade a partir do TCP')
+    if 'com.termux/files/usr/lib' in checks['AMBIENTE SERVER']['detail']:
+        hypotheses.append('frida-server herdou o diretório de bibliotecas do Termux; outra libz.so pode ser priorizada no carregamento')
+        recommendations.append('Comparar a resolução ELF no processo servidor com a configuração do linker Android; preservar o ambiente observado no relatório')
     if not root:
         recommendations.append('Verificar autorização su para o Termux; Shizuku não equivale a root')
     return {'generated_at': datetime.now(timezone.utc).isoformat(), 'checks': checks,
@@ -150,7 +171,8 @@ def main():
     except OSError as exc:
         print(f'RELATÓRIO: falha ao gravar: {exc}')
     return 0 if all(report['checks'][key]['ok'] for key in
-                    ('ROOT', 'FRIDA SERVER', 'ELF', 'PROCESSO', 'VERSÕES', 'FRIDA API', 'PROCESSOS')) else 1
+                    ('ROOT', 'FRIDA SERVER', 'ELF', 'PROCESSO', 'AMBIENTE SERVER',
+                     'VERSÕES', 'FRIDA API', 'PROCESSOS')) else 1
 
 
 if __name__ == '__main__':

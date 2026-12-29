@@ -73,6 +73,14 @@ class ProbeTests(unittest.TestCase):
         self.assertFalse(report['checks']['ROOT']['ok'])
         self.assertFalse(report['checks']['VERSÕES']['ok'])
 
+    def test_inherited_termux_loader_path_is_reported(self):
+        environment = b'HOME=/data/data/com.termux/files/home\0LD_LIBRARY_PATH=/data/data/com.termux/files/usr/lib\0TOKEN=private\0'
+        with patch.object(Path, 'read_bytes', return_value=environment):
+            result = doctor.server_loader_environment(26855)
+        self.assertFalse(result['ok'])
+        self.assertIn('LD_LIBRARY_PATH=', result['detail'])
+        self.assertNotIn('TOKEN', result['detail'])
+
     def test_script_immediate_exit_is_not_success(self):
         import launcher
         proc = types.SimpleNamespace(poll=lambda: 1)

@@ -12,6 +12,8 @@ No launcher, PID e `Popen` não provam que houve instrumentação. Scripts encer
 
 **Hipótese:** o carregador usado no caminho da enumeração de Frida não resolve a dependência/versionamento como o linker normal do Android; a ausência de definições `ZLIB_*` no arquivo do sistema pode contribuir. A configuração do namespace ART declara `libz.so` como compartilhada, portanto um bloqueio simples nessa ligação não foi demonstrado. O relatório não atribui automaticamente a causa a KernelSU.
 
+**Nova observação no processo ativo:** `/proc/26855/environ` contém `LD_LIBRARY_PATH=/data/data/com.termux/files/usr/lib`. O Termux fornece outra `libz.so` nesse diretório. Essa herança é uma hipótese mais específica para a resolução divergente; não foi demonstrado que removê-la resolve `enumerate_processes()`. O doctor registra somente variáveis do carregador, sem salvar todo o ambiente do processo.
+
 **Validação executada:** a branch do PR foi clonada em uma pasta de teste separada no Termux. Os oito testes passaram e `python nova_cli.py doctor` identificou corretamente ROOT, arm64, Android 15, arquivo/processo/versões, TCP e API; retornou código 1 por falha real na enumeração. **Validação pendente:** isolar a causa dentro do carregamento Frida/ART antes de propor uma correção do servidor ou do firmware. A CLI não modifica `libart.so`, `libz.so`, SELinux ou Verified Boot.
 
 ## Testes locais
