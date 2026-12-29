@@ -54,6 +54,7 @@ SCRIPTS={
  '9':('Velocidade 4x','games/dragon_crystal/cheats/dragon_velocidade_2x.py'),
  '10':('Poder frente/trás','games/dragon_crystal/cheats/poder_frente_tras_v3.py'),
  '11':('Poder 8 direções','games/dragon_crystal/cheats/poder_todas_direcoes.py'),
+ '12':('Pulo grande','games/dragon_crystal/cheats/pulo_grande.py'),
 }
 
 GOD_MODE=[
