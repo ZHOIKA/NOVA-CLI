@@ -2,6 +2,7 @@
 import os, subprocess, sys, time
 from pathlib import Path
 from ui import title, hr, menu_line
+from version import VERSION, CODENAME
 from games import GAMES, select_game, current_game
 
 from bootstrap import prepare
@@ -26,7 +27,7 @@ def sync_game():
 
 def select_game_menu():
     while True:
-        title('NOVA TOOL','select game')
+        title(f'NOVA TOOL v{VERSION}', f'{CODENAME} · select game')
         print()
         print('  AVAILABLE TARGETS')
         hr()
@@ -115,7 +116,7 @@ def run_script(key):
 def screen():
     pid,checks=detect_pid()
     b=backend()
-    title('NOVA TOOL','Dragon Crystal')
+    title(f'NOVA TOOL v{VERSION}', f'{CODENAME} · Dragon Crystal')
     print(f' PACKAGE   {PACKAGE}')
     print(f' PID       {pid if pid else "-"}')
     print(f' BACKEND   {b}')
