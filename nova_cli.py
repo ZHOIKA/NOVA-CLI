@@ -40,6 +40,9 @@ def start():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == 'doctor':
+        from doctor import main as doctor_main
+        return doctor_main()
     if len(sys.argv) > 1 and sys.argv[1] == 'debug-app':
         from debug_app import main as debug_app_main
         return debug_app_main(sys.argv[2:])

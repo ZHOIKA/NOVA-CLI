@@ -55,9 +55,9 @@ def backend():
     forced=os.environ.get('NOVA_BACKEND','AUTO').upper()
     if forced in {'ROOT','SHIZUKU','NORMAL'}:
         if forced=='ROOT' and not root_available():
-            return 'NORMAL'
+            raise RuntimeError('backend ROOT solicitado, mas su não concedeu uid=0')
         if forced=='SHIZUKU' and not shizuku_available()[0]:
-            return 'NORMAL'
+            raise RuntimeError('backend SHIZUKU solicitado, mas rish não respondeu')
         return forced
     if root_available():
         return 'ROOT'

@@ -167,4 +167,5 @@ def ensure_frida():
                       f'frida-tools=={TOOLS_VERSION}'], timeout=300)
         if not tools or tools.returncode != 0 or not shutil.which('frida-ps'):
             return False, 'falha ao instalar frida-tools'
-    return True, f'Frida {FRIDA_VERSION} local e frida-tools {TOOLS_VERSION} prontos'
+    return True, (f'Frida Python {FRIDA_VERSION} e frida-tools {TOOLS_VERSION} instalados; '
+                  'API remota não testada (execute doctor)')

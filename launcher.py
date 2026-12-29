@@ -91,13 +91,34 @@ def run_script(key):
         print('Jogo não detectado. Use A para abrir.')
         input('Enter...')
         return
+    from frida_backend import api_probe
+    probe = api_probe()
+    for label, stage in [('FRIDA API', 'api'), ('PROCESSOS', 'processes')]:
+        ok, detail = probe[stage]
+        print(f'[{"+" if ok else "-"}] {label}: {detail}')
+        if not ok:
+            print('Operação interrompida. Execute python nova_cli.py doctor para detalhes.')
+            input('Enter...')
+            return
     print(f'Executando {label} | PID {pid}')
     env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH','')
     log_file=LOG_DIR/f'{Path(file).stem}.log'
     log_handle=log_file.open('a', encoding='utf-8')
-    subprocess.Popen([PYTHON,str(BASE/file)], cwd=str(BASE), env=env, stdin=subprocess.DEVNULL, stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
-    log_handle.close()
-    print(f'Hook iniciado. Log: {log_file.relative_to(BASE)}')
+    try:
+        process = subprocess.Popen([PYTHON,str(BASE/file)], cwd=str(BASE), env=env,
+                                   stdin=subprocess.DEVNULL, stdout=log_handle,
+                                   stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
+    except OSError as exc:
+        print(f'[-] SCRIPT: {exc}')
+        return
+    finally:
+        log_handle.close()
+    time.sleep(.5)
+    status = process.poll()
+    if status is not None:
+        print(f'[-] SCRIPT: terminou imediatamente (exit={status}). Log: {log_file}')
+    else:
+        print(f'[!] SCRIPT: processo {process.pid} ativo; carregamento e inicialização não confirmados. Log: {log_file}')
     input('Enter...')
 
 
@@ -146,18 +167,8 @@ def main():
         if c=='d':
             pid,checks=detect_pid(); print('PID=',pid); print('checagens:'); [print(' ',name,'=>',value) for name,value in checks]; input('Enter...'); continue
         if c=='g':
-            pid=open_game() if not detect_pid()[0] else detect_pid()[0]
-            print('Modo Deus | PID',pid)
-            for k in GOD_MODE:
-                if k in SCRIPTS:
-                    label,file=SCRIPTS[k]
-                    env=os.environ.copy(); env['PYTHONPATH']=str(BASE)+os.pathsep+env.get('PYTHONPATH','')
-                    log_file=LOG_DIR/f'{Path(file).stem}.log'
-                    log_handle=log_file.open('a', encoding='utf-8')
-                    subprocess.Popen([PYTHON,str(BASE/file)], cwd=str(BASE), env=env, stdin=subprocess.DEVNULL, stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
-                    log_handle.close()
-                    print(' OK',label)
-                    time.sleep(.25)
+            print('[-] Inicialização em lote indisponível: os scripts não confirmam carregamento e inicialização.')
+            print('Execute python nova_cli.py doctor e consulte os logs individuais.')
             input('Enter...'); continue
         if c in SCRIPTS:
             run_script(c); continue

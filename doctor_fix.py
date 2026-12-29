@@ -64,12 +64,12 @@ def run_all():
     if root:
         try:
             from frida_setup import download_server, server_status
-            ok,msg=download_server(); results.append(('Frida srv',ok,msg))
+            ok,msg=download_server(); results.append(('Frida srv instalado',ok,msg))
             ok,msg=server_status(); results.append(('Frida srv',ok,msg))
         except Exception as e:
-            results.append(('Frida srv',True,f'opcional: {e}'))
+            results.append(('Frida srv',False,f'{type(e).__name__}: {e}'))
     else:
-        results.append(('Frida srv', True, 'sem root: servidor não necessário para app próprio depurável via ADB'))
+        results.append(('Frida srv', False, 'sem root; servidor não confirmado'))
     return results
 
 if __name__=='__main__':
