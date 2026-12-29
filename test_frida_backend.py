@@ -6,13 +6,22 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import frida_backend
 from frida_backend import server_start_command
+from frida_setup import SERVER as DOWNLOADED_SERVER
 
 LINKER_VARS = ('LD_LIBRARY_PATH', 'LD_PRELOAD', 'LD_AUDIT', 'LD_CONFIG_FILE')
 
 
 class ServerEnvironmentTest(unittest.TestCase):
+    def test_server_discovery_prefers_downloaded_binary(self):
+        self.assertEqual(frida_backend.FRIDA_SERVER_CANDIDATES[0], DOWNLOADED_SERVER)
+        with patch.object(Path, 'is_file', autospec=True,
+                          side_effect=lambda path: path == DOWNLOADED_SERVER):
+            self.assertEqual(frida_backend._which_server(), DOWNLOADED_SERVER)
+
     def test_child_process_has_clean_linker_environment(self):
         shell = '/system/bin/sh' if Path('/system/bin/sh').is_file() else '/bin/sh'
         with tempfile.TemporaryDirectory() as directory:
