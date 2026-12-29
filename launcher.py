@@ -109,7 +109,7 @@ def run_script(key):
     log_handle=log_file.open('a', encoding='utf-8')
     subprocess.Popen([PYTHON,str(BASE/file)], cwd=str(BASE), env=env, stdin=subprocess.DEVNULL, stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)
     log_handle.close()
-    print(f'Hook iniciado. Log: {log_file.relative_to(BASE)}')
+    print(f'Processo solicitado. Log: {log_file.relative_to(BASE)}')
     input('Enter...')
 
 

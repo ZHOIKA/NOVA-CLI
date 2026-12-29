@@ -37,14 +37,6 @@ def _backend_runner(command: str):
 
 
 def server_running():
-    for proc in ('frida-server',):
-        try:
-            p = subprocess.run(['ps', '-A'], capture_output=True, text=True, timeout=5)
-            if proc in p.stdout:
-                return True
-        except Exception:
-            pass
-    # Também testa a porta Frida.
     try:
         with socket.create_connection((FRIDA_HOST, FRIDA_PORT), timeout=1):
             return True
@@ -65,7 +57,7 @@ def server_start_command(server: Path):
 
 def ensure_server():
     if server_running():
-        return True, 'frida-server já está ativo'
+        return True, 'porta Frida já está acessível'
     server = _which_server()
     if not server:
         return False, 'frida-server não encontrado'

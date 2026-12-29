@@ -20,7 +20,7 @@ def is_git_repo():
 
 def _meaningful_status():
     p = run(['git', 'status', '--porcelain', '--untracked-files=all'])
-    if not p:
+    if not p or p.returncode != 0:
         return None
     lines = []
     for line in p.stdout.splitlines():
@@ -72,35 +72,37 @@ def update():
         return False, 'segurança: ' + msg
     if not is_git_repo():
         return True, 'cópia local'
-    ok, stashed, msg = _stash_local()
-    if not ok:
-        return False, msg
+    # Fetch and validate before changing the working tree.
     p = run(['git', 'fetch', '--quiet', '--no-tags', 'origin', 'main'], 60)
     if not p or p.returncode != 0:
-        _restore_local(stashed)
         return True, 'offline, mantendo versão local'
     p = run(['git', 'merge-base', '--is-ancestor', 'HEAD', 'origin/main'])
-    if p is None or p.returncode not in (0,1):
-        _restore_local(stashed)
+    if p is None or p.returncode not in (0, 1):
         return False, 'não foi possível validar a atualização'
     if p.returncode == 1:
-        _restore_local(stashed)
         return False, 'histórico divergente; atualização automática bloqueada'
     p = run(['git', 'rev-list', '--count', 'HEAD..origin/main'])
     if not p or p.returncode != 0:
-        _restore_local(stashed)
         return False, 'não foi possível verificar a versão remota'
-    count = int(p.stdout.strip() or '0')
+    try:
+        count = int(p.stdout.strip())
+    except ValueError:
+        return False, 'contagem de commits inválida'
     if count == 0:
-        _restore_local(stashed)
         return True, 'já atualizado'
-    p = run(['git', 'merge', '--ff-only', 'origin/main'], 90)
-    if not p or p.returncode != 0:
-        _restore_local(stashed)
-        return False, p.stderr.strip() if p else 'fast-forward falhou'
-    restore_ok, restore_msg = _restore_local(stashed)
-    if not restore_ok:
-        return True, f'código atualizado ({count} commit(s)); restauração local em conflito, stash preservado'
+    ok, stashed, msg = _stash_local()
+    if not ok:
+        return False, msg
+    try:
+        p = run(['git', 'merge', '--ff-only', 'origin/main'], 90)
+        merged = bool(p and p.returncode == 0)
+        message = (p.stderr.strip() if p and p.stderr else 'fast-forward falhou')
+    finally:
+        restored, restore_msg = _restore_local(stashed)
+    if not restored:
+        return False, ('código atualizado; ' if merged else '') + restore_msg
+    if not merged:
+        return False, message
     return True, f'atualizado ({count} commit(s)); {restore_msg}'
 
 

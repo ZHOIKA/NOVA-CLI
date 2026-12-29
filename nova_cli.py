@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 import os
+import subprocess
 import sys
 from pathlib import Path
 from updater import update
@@ -41,6 +42,9 @@ def start():
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'debug-app':
+        if not (BASE / "debug_app.py").is_file():
+            print("[-] debug-app indisponível nesta instalação")
+            return 1
         from debug_app import main as debug_app_main
         return debug_app_main(sys.argv[2:])
     print(f'NOVA CLI v{VERSION}')
@@ -54,24 +58,6 @@ def main():
     if not (BASE / 'launcher.py').exists():
         print('[-] instalação incompleta')
         return 1
-    print('checking runtime...')
-    ok, out = bootstrap()
-    print('[+] runtime ready' if ok else '[-] runtime check failed')
-    if not ok:
-        print(out.strip())
-        return 1
-    # Diagnóstico automático somente leitura. Nenhum processo é anexado aqui.
-    try:
-        from shizuku_backend import available
-        ready, detail = available()
-        print(('[+] ' if ready else '[!] ') + f'Shizuku: {detail}')
-        import frida
-        device = frida.get_usb_device(timeout=3)
-        access = device.query_system_parameters().get('access')
-        print(f'[+] Frida via ADB: {access}' if access == 'jailed' else
-              f'[!] Frida via ADB: {access}; dispositivo depurável não confirmado')
-    except Exception as exc:
-        print(f'[!] Diagnóstico ADB: {type(exc).__name__}: {exc}')
     start()
     return 0
 
