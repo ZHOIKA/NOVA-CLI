@@ -2,8 +2,10 @@
 from __future__ import annotations
 import os, shlex, shutil, socket, subprocess, time
 from pathlib import Path
+from frida_setup import SERVER as DOWNLOADED_SERVER
 
 FRIDA_SERVER_CANDIDATES = [
+    DOWNLOADED_SERVER,
     Path('/data/local/tmp/frida-server'),
     Path.home() / 'MCP' / 'frida' / 'frida-server',
     Path('/sdcard/Download/frida-server'),
