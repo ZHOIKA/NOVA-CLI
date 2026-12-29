@@ -33,27 +33,6 @@ def _meaningful_status():
     return lines
 
 
-def _stash_local():
-    lines = _meaningful_status()
-    if lines is None:
-        return False, False, 'não foi possível ler o estado Git'
-    if not lines:
-        return True, False, 'sem alterações locais'
-    s = run(['git', 'stash', 'push', '--include-untracked', '-m', 'nova-auto-save'], 30)
-    if not s or s.returncode != 0:
-        return False, False, s.stderr.strip() if s else 'falha ao salvar alterações locais'
-    return True, True, 'alterações locais salvas temporariamente'
-
-
-def _restore_local(stashed):
-    if not stashed:
-        return True, 'nenhuma alteração para restaurar'
-    p = run(['git', 'stash', 'pop'], 30)
-    if p and p.returncode == 0:
-        return True, 'alterações locais restauradas'
-    return False, 'conflito ao restaurar alterações locais; stash preservado'
-
-
 def _security_gate():
     if not repo_ok():
         return True, 'cópia local'
@@ -90,20 +69,18 @@ def update():
         return False, 'contagem de commits inválida'
     if count == 0:
         return True, 'já atualizado'
-    ok, stashed, msg = _stash_local()
-    if not ok:
-        return False, msg
-    try:
-        p = run(['git', 'merge', '--ff-only', 'origin/main'], 90)
-        merged = bool(p and p.returncode == 0)
-        message = (p.stderr.strip() if p and p.stderr else 'fast-forward falhou')
-    finally:
-        restored, restore_msg = _restore_local(stashed)
-    if not restored:
-        return False, ('código atualizado; ' if merged else '') + restore_msg
-    if not merged:
-        return False, message
-    return True, f'atualizado ({count} commit(s)); {restore_msg}'
+    # Never stash or pop user changes automatically. A conflicting pop can
+    # leave Python files with conflict markers and prevent the CLI from opening.
+    changes = _meaningful_status()
+    if changes is None:
+        return False, 'não foi possível ler o estado Git'
+    if changes:
+        return False, ('atualização pausada: há alterações locais. '
+                       'Salve ou revise com git status antes de atualizar')
+    p = run(['git', 'merge', '--ff-only', '--no-overwrite-ignore', 'origin/main'], 90)
+    if not p or p.returncode != 0:
+        return False, p.stderr.strip() if p and p.stderr else 'fast-forward falhou'
+    return True, f'atualizado ({count} commit(s))'
 
 
 def check_remote():
