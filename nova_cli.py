@@ -28,7 +28,11 @@ def bootstrap():
     try:
         from doctor_fix import run_all
         results = run_all()
-        ok = all(item[1] for item in results)
+        from backend import root_available
+        root = root_available()
+        ok = all(good for name, good, _ in results
+                 if name == 'Python/Frida' or name.startswith('Frida srv') or
+                 (name == 'Shizuku' and not root))
         out = '\n'.join(f"[{"+" if good else "-"}] {name}: {detail}" for name, good, detail in results)
         return ok, out
     except Exception as e:
@@ -59,7 +63,7 @@ def main():
         return 1
     print('checking runtime...')
     ok, out = bootstrap()
-    print('[+] runtime ready' if ok else '[-] runtime check failed')
+    print('[+] dependências verificadas; API Frida requer doctor' if ok else '[-] dependências falharam')
     if not ok:
         print(out.strip())
         return 1
