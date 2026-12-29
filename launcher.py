@@ -55,6 +55,7 @@ SCRIPTS={
  '10':('Poder frente/trás','games/dragon_crystal/cheats/poder_frente_tras_v3.py'),
  '11':('Poder 8 direções','games/dragon_crystal/cheats/poder_todas_direcoes.py'),
  '12':('Pulo grande','games/dragon_crystal/cheats/pulo_grande.py'),
+ '13':('VIP + todos os pets','games/dragon_crystal/cheats/vip_pets.py'),
 }
 
 GOD_MODE=[
