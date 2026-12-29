@@ -2,6 +2,7 @@
 import os, subprocess, sys, time
 from pathlib import Path
 from ui import title, hr, menu_line
+from version import VERSION, CODENAME
 from games import GAMES, select_game, current_game
 
 from bootstrap import prepare
@@ -26,7 +27,7 @@ def sync_game():
 
 def select_game_menu():
     while True:
-        title('NOVA TOOL','select game')
+        title(f'NOVA TOOL v{VERSION}', f'{CODENAME} · select game')
         print()
         print('  AVAILABLE TARGETS')
         hr()
@@ -84,11 +85,22 @@ def open_game():
     return None
 
 
+def frida_ready():
+    # Confirma a API antes de anunciar que um script foi iniciado.
+    from frida_backend import client_check
+    return client_check()
+
+
 def run_script(key):
     label,file=SCRIPTS[key]
     pid,_=detect_pid()
     if not pid:
         print('Jogo não detectado. Use A para abrir.')
+        input('Enter...')
+        return
+    ready, detail = frida_ready()
+    if not ready:
+        print(f'Frida indisponível: {detail}')
         input('Enter...')
         return
     print(f'Executando {label} | PID {pid}')
@@ -104,7 +116,7 @@ def run_script(key):
 def screen():
     pid,checks=detect_pid()
     b=backend()
-    title('NOVA TOOL','Dragon Crystal')
+    title(f'NOVA TOOL v{VERSION}', f'{CODENAME} · Dragon Crystal')
     print(f' PACKAGE   {PACKAGE}')
     print(f' PID       {pid if pid else "-"}')
     print(f' BACKEND   {b}')
@@ -148,6 +160,14 @@ def main():
         if c=='g':
             pid=open_game() if not detect_pid()[0] else detect_pid()[0]
             print('Modo Deus | PID',pid)
+            if not pid:
+                input('Enter...')
+                continue
+            ready, detail = frida_ready()
+            if not ready:
+                print(f'Frida indisponível: {detail}')
+                input('Enter...')
+                continue
             for k in GOD_MODE:
                 if k in SCRIPTS:
                     label,file=SCRIPTS[k]
