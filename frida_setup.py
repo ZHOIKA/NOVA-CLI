@@ -51,6 +51,21 @@ def sha256(path):
     return h.hexdigest()
 
 
+def installed_server_version():
+    if not SERVER.is_file():
+        return None
+    # Mesmo a consulta --version não deve herdar caminhos do linker do Termux.
+    env = os.environ.copy()
+    for name in ('LD_LIBRARY_PATH', 'LD_PRELOAD', 'LD_AUDIT', 'LD_CONFIG_FILE'):
+        env.pop(name, None)
+    try:
+        result = subprocess.run([str(SERVER), '--version'], capture_output=True,
+                                text=True, timeout=5, env=env)
+        return result.stdout.strip() if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
 def download_server():
     version = local_version()
     if not version:
@@ -58,6 +73,8 @@ def download_server():
     arch = android_arch()
     if not arch:
         return False, f'arquitetura Android não suportada: {platform.machine()}'
+    if installed_server_version() == version:
+        return True, f'frida-server {version} / {arch} já instalado'
     asset_name = f'frida-server-{version}-android-{arch}.xz'
     try:
         releases = fetch_json(API)
@@ -85,8 +102,17 @@ def download_server():
                 return False, 'checksum SHA-256 inválido'
         raw = tmp_path.read_bytes()
         data = lzma.decompress(raw)
-        SERVER.write_bytes(data)
-        os.chmod(SERVER, 0o755)
+        fd, staged_name = tempfile.mkstemp(prefix='frida-server-', dir=str(RUNTIME))
+        staged = Path(staged_name)
+        try:
+            with os.fdopen(fd, 'wb') as dst:
+                dst.write(data)
+            os.chmod(staged, 0o755)
+            # Substituir o caminho preserva o executável que já está em uso.
+            os.replace(staged, SERVER)
+        finally:
+            if staged.exists():
+                staged.unlink()
         return True, f'frida-server {version} / {arch} instalado'
     except Exception as e:
         return False, str(e)
