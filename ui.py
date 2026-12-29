@@ -2,6 +2,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+from version import VERSION, CODENAME
 
 W = 58
 RESET='\033[0m'
@@ -89,5 +90,6 @@ def startup_banner(duration=3.6):
         print(' ' * max(0, (W-len(line))//2) + CYAN + BOLD + line + RESET)
     print()
     print(' ' * 13 + DIM + 'UNIVERSAL CONTROL TOOL' + RESET)
+    print(' ' * 13 + BOLD + CYAN + f'NOVA CLI v{VERSION} · {CODENAME}' + RESET)
     print()
     time.sleep(1.2)
