@@ -39,6 +39,9 @@ class ProbeTests(unittest.TestCase):
         ps = types.SimpleNamespace(returncode=0, stdout='USER PID PPID NAME\nroot 26855 1 /data/local/tmp/frida-server\nroot 23 1 grep frida-server\n')
         with patch.object(fb.subprocess, 'run', return_value=ps):
             self.assertEqual(fb.server_processes(), [26855])
+        android = types.SimpleNamespace(returncode=0, stdout='PID TTY TIME CMD\n26855 ? 00:02:36 /data/local/tmp/frida-server\n')
+        with patch.object(fb.subprocess, 'run', return_value=android):
+            self.assertEqual(fb.server_processes(), [26855])
 
     def test_arch_arm32_arm64(self):
         with tempfile.TemporaryDirectory() as directory:

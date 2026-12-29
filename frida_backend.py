@@ -49,13 +49,19 @@ def server_processes():
         result = subprocess.run(['ps', '-A'], capture_output=True, text=True, timeout=5)
         if result.returncode:
             return []
+        lines = result.stdout.splitlines()
+        if not lines:
+            return []
+        header = lines[0].split()
+        if 'PID' not in header:
+            return []
+        pid_index = header.index('PID')
         found = []
-        for line in result.stdout.splitlines()[1:]:
+        for line in lines[1:]:
             fields = line.split()
-            if fields and Path(fields[-1]).name == 'frida-server' and 'grep' not in fields[:-1]:
-                pid = next((int(f) for f in fields[1:4] if f.isdecimal()), None)
-                if pid:
-                    found.append(pid)
+            if len(fields) > pid_index and Path(fields[-1]).name == 'frida-server' and 'grep' not in fields[:-1]:
+                if fields[pid_index].isdecimal():
+                    found.append(int(fields[pid_index]))
         return found
     except (OSError, subprocess.TimeoutExpired):
         return []
