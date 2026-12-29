@@ -50,13 +50,24 @@ def server_running():
         return False
 
 
+def server_start_command(server: Path):
+    # O linker do Android não deve buscar bibliotecas no prefixo do Termux.
+    # A limpeza ocorre dentro do shell de su/rish, imediatamente antes do exec.
+    system_env = '/system/bin/env' if Path('/system/bin/env').is_file() else '/usr/bin/env'
+    clean_env = ' '.join(f'-u {name}' for name in (
+        'LD_LIBRARY_PATH', 'LD_PRELOAD', 'LD_AUDIT', 'LD_CONFIG_FILE',
+    ))
+    quoted = shlex.quote(str(server))
+    return f'chmod 755 {quoted} || exit 1; {system_env} {clean_env} {quoted} >/dev/null 2>&1 &'
+
+
 def ensure_server():
     if server_running():
         return True, 'frida-server já está ativo'
     server = _which_server()
     if not server:
         return False, 'frida-server não encontrado'
-    cmd = f'chmod 755 {shlex.quote(str(server))}; {shlex.quote(str(server))} >/dev/null 2>&1 &'
+    cmd = server_start_command(server)
     p = _backend_runner(cmd)
     if p.returncode != 0:
         return False, p.stderr.strip() or 'falha ao iniciar frida-server'
