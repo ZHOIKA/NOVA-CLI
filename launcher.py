@@ -84,11 +84,22 @@ def open_game():
     return None
 
 
+def frida_ready():
+    # Confirma a API antes de anunciar que um script foi iniciado.
+    from frida_backend import client_check
+    return client_check()
+
+
 def run_script(key):
     label,file=SCRIPTS[key]
     pid,_=detect_pid()
     if not pid:
         print('Jogo não detectado. Use A para abrir.')
+        input('Enter...')
+        return
+    ready, detail = frida_ready()
+    if not ready:
+        print(f'Frida indisponível: {detail}')
         input('Enter...')
         return
     print(f'Executando {label} | PID {pid}')
@@ -148,6 +159,14 @@ def main():
         if c=='g':
             pid=open_game() if not detect_pid()[0] else detect_pid()[0]
             print('Modo Deus | PID',pid)
+            if not pid:
+                input('Enter...')
+                continue
+            ready, detail = frida_ready()
+            if not ready:
+                print(f'Frida indisponível: {detail}')
+                input('Enter...')
+                continue
             for k in GOD_MODE:
                 if k in SCRIPTS:
                     label,file=SCRIPTS[k]
