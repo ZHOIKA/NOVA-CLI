@@ -56,6 +56,7 @@ SCRIPTS={
  '11':('Poder 8 direções','games/dragon_crystal/cheats/poder_todas_direcoes.py'),
  '12':('Pulo grande','games/dragon_crystal/cheats/pulo_grande.py'),
  '13':('VIP + todos os pets','games/dragon_crystal/cheats/vip_pets.py'),
+ '14':('1M em todas as moedas','games/dragon_crystal/cheats/dinheiro_1m.py'),
 }
 
 GOD_MODE=[
