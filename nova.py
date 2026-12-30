@@ -44,17 +44,15 @@ def frida_client_test():
 
 
 def frida_server_test():
-    paths=['/data/local/tmp/frida-server',str(Path.home()/'MCP'/'frida'/'frida-server')]
-    found=next((p for p in paths if Path(p).is_file()),None)
-    if not found: return False,'frida-server não encontrado'
-    active=False
-    rc,out,err=run(['ps','-A'],5)
-    if 'frida-server' in out: active=True
-    if not active:
-        try:
-            with socket.create_connection(('127.0.0.1',27042),1): active=True
-        except OSError: pass
-    return active,found+(' (ativo)' if active else ' (parado)')
+    from frida_backend import _which_server, server_running
+    found = _which_server()
+    if server_running():
+        return True, f'Frida acessível em 127.0.0.1:27042' + (
+            f' ({found})' if found else ' (binário não localizado)'
+        )
+    if found:
+        return False, f'frida-server presente, mas porta 27042 indisponível: {found}'
+    return False, 'frida-server não encontrado; porta 27042 indisponível'
 
 
 def game_test():
