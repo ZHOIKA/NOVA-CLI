@@ -87,8 +87,15 @@ def open_game():
 
 
 def frida_ready():
-    from frida_backend import client_check
-    return client_check()
+    """Ensure the local server is available before checking the Python client."""
+    from frida_backend import client_check, ensure_server
+    try:
+        ready, detail = ensure_server()
+        if not ready:
+            return False, detail
+        return client_check()
+    except Exception as exc:
+        return False, f'falha ao preparar Frida: {exc}'
 
 
 def run_script(key):
